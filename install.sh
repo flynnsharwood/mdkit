@@ -12,7 +12,7 @@ echo "== 1/4 kit -> $D"
 mkdir -p "$D"; get "$REPO/archive/refs/heads/main.tar.gz" | tar xz --strip-components=1 -C "$D" || { echo "download failed: is the internet on?"; exit 1; }
 [ "${1:-}" = "--kit" ] && { echo "done: cd $D"; exit 0; }
 echo "== 2/4 Claude Code"
-command -v claude >/dev/null || get https://claude.ai/install.sh | bash || echo "!! Claude Code did not install; use claude.ai in the browser"
+command -v claude >/dev/null || get https://claude.ai/install.sh | bash || echo "!! Claude Code did not install; use claude.ai in the browser: see ~/mdkit/WEB_PROMPT.md"
 echo "== 3/4 simulation programs (only what is missing)"
 need=()
 if [ "${1:-}" = "--tools" ] || [ "${1:-}" = "--peg" ]; then
