@@ -1,0 +1,15 @@
+#include "oplsaa.ff/forcefield.itp"
+#include "PEG10.itp"
+#include "oplsaa.ff/tip3p.itp"
+#include "oplsaa.ff/ions.itp"
+
+[ system ]
+100 PEG10 + ions in water
+
+[ molecules ]
+PEG10 100
+NA 100
+CL 50
+I 50
+
+SOL             14200

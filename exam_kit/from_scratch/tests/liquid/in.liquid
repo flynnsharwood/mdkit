@@ -1,0 +1,66 @@
+# Liquid argon (LJ), 90 K, 1.374 g/cm3: test of every from-scratch script
+units           real
+atom_style      atomic
+boundary        p p p
+variable        T equal 90.0
+lattice         fcc 5.257                     # 4/5.257^3 = 0.02754 /A^3 start (solid), melts at 90 K? -> set density below
+region          box block 0 6 0 6 0 6
+create_box      1 box
+create_atoms    1 box                          # 864 atoms
+change_box      all x final 0 34.68 y final 0 34.68 z final 0 34.68 remap units box   # 0.02071 /A^3 = 1.374 g/cm3
+mass            1 39.948
+pair_style      lj/cut 8.5125                  # 2.5 sigma
+pair_coeff      1 1 0.238066 3.405
+neighbor        2.0 bin
+velocity        all create 300.0 87287 mom yes rot yes dist gaussian
+timestep        2.0
+fix             nvt all nvt temp 300.0 ${T} 100.0   # melt hot, cool to 90 K
+thermo          5000
+run             50000
+fix             nvt all nvt temp ${T} ${T} 100.0
+run             50000                         # 100 ps at 90 K
+# ---- NVT sampling for Cv (energy fluctuations), 1 ns, thermo every 10 steps
+reset_timestep  0
+thermo_style    custom step temp press vol etotal ke pe
+thermo          10
+run             200000
+# ---- NVE production: pressure tensor (GK), dumps (MSD, RDF)
+unfix           nvt
+fix             nve all nve
+reset_timestep  0
+thermo          10000
+fix             pt all ave/time 2 1 2 c_thermo_press[1] c_thermo_press[2] c_thermo_press[3] &
+                c_thermo_press[4] c_thermo_press[5] c_thermo_press[6] file press.dat
+variable        pxy equal pxy
+variable        pxz equal pxz
+variable        pyz equal pyz
+fix             cor all ave/correlate 2 1000 400000 v_pxy v_pxz v_pyz type auto file acf_lammps.dat ave running
+variable        scale equal 101325.0^2*1e-30*1e-15*vol/(1.380649e-23*${T})*4.0
+variable        v11 equal trap(f_cor[3])*${scale}
+variable        v22 equal trap(f_cor[4])*${scale}
+variable        v33 equal trap(f_cor[5])*${scale}
+compute         msd all msd
+fix             msd all ave/time 50 1 50 c_msd[4] file msd_lammps.dat
+dump            d all custom 500 traj.dump id type x y z xu yu zu
+dump_modify     d sort id
+run             400000                        # 0.8 ns
+variable        eta equal (v_v11+v_v22+v_v33)/3.0
+print           "LAMMPS fix ave/correlate shear viscosity: ${eta} Pa s"
+undump          d
+unfix           pt
+unfix           cor
+unfix           msd
+# ---- short NVE run with velocities every 5 fs for the VACF
+reset_timestep  0
+dump            v all custom 5 vel.dump id type xu yu zu vx vy vz
+dump_modify     v sort id
+run             5000                          # 10 ps, 2000 frames
+undump          v
+# ---- NPT for compressibility / Cp / alpha (1 ns, thermo every 10 steps)
+unfix           nve
+reset_timestep  0
+fix             npt all npt temp ${T} ${T} 100.0 iso 1.0 1.0 1000.0
+thermo_style    custom step temp press vol etotal enthalpy
+thermo          10
+run             50000
+run             200000

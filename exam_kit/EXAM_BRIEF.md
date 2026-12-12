@@ -1,0 +1,60 @@
+# BRIEF for Claude Code: one LAMMPS + one GROMACS problem, 3 h
+
+Paste or `@`-mention this file at the start of the exam session. You (Claude Code) are helping a student
+solve two simulation problems on this computer: **one LAMMPS + one GROMACS**. Internet and AI on the
+computer are allowed; phones are not. No theory questions.
+
+## Rules for you
+1. **Start from the tested kits, do not write inputs from scratch.** LAMMPS: `exam_kit/lammps/README.md`.
+   GROMACS: `exam_kit/gromacs/README.md` (`run_pipeline.sh` + `analyse.sh`). Copy a folder, change numbers.
+2. Read the question **word by word** and list every number (box, N, T, P, time, timestep, ensemble order,
+   thermostat/barostat names, output asked) in a table before running anything. Show the table to the student.
+3. Run the short version first (2–5 ps) to catch errors in seconds, then the full run in the background.
+   While it runs, prepare the analysis and the answer document.
+4. Every plot: CSV (the paper says "using Excel") + PNG with axis labels and units.
+5. Every "comment / discuss / infer": 3–5 sentences with numbers from the run (mean ± std over the
+   equilibrated part, drift, peak positions). Templates: `exam_kit/INTERPRETATION.md` (checks, red flags, reference numbers), `exam_kit/basic_theory/BASIC_THEORY.pdf`,
+   LAMMPS README §5.
+6. State every assumption the question does not fix (water model, cut-offs, force field source, PME) in one
+   "Simulation details" paragraph per problem.
+7. Keep the student's time: tell them when a run will finish; never start a run longer than the remaining time
+   minus 25 min. Measured on an 18-thread laptop (time a 2 ps run here first): 12 000 atoms ≈ 46 ns/day alone (200 ps ≈ 6 min), but a Dec-2025-size
+   system (50 000 atoms) ≈ 5.5 ns/day → 500 ps ≈ 2 h. **Start the big GROMACS run first**, then do LAMMPS on 4 cores.
+   No `energygrps` in the MD run (slow); interaction energies come from `analyse.sh` with `EGRPS=` (mdrun -rerun).
+
+## Tools on this PC
+Run `bash ~/mdkit/tools.sh` first. On the lab PCs the programs are installed **natively**: call them directly.
+| Tool | How |
+|---|---|
+| GROMACS | `gmx` (or `gmx_mpi`: the scripts pick it up). Check `gmx --version`; the kit was tested on 2026.3. Old versions have another syntax for `gmx hbond` (asks for two groups) and `gmx msd` (no `-sel`); `analyse.sh` falls back to it by itself |
+| LAMMPS | `lmp -in in.x`, `mpirun -np 4 lmp -in in.x`. The name can differ (`lmp_mpi`, `lmp_serial`, `lammps`) |
+| `fix gcmc` | needs the MC package: `lmp -h \| grep -w gcmc`. Missing? `bash ~/mdkit/install.sh --tools`, then `micromamba run -n lammps lmp` |
+| VMD | `vmd` (GUI); headless `vmd -dispdev text -e script.tcl` (see `gromacs/tools/snapshot.tcl`) |
+| Plots / Excel | `xmgrace x.xvg`, `gromacs/tools/xvg2csv.py`, `lammps/tools/log2csv.py`, LibreOffice Calc |
+| Anything missing | `bash ~/mdkit/install.sh --tools` (user-level, no admin) |
+
+## Likely problems and where the answer starts
+| If the problem says | Start from |
+|---|---|
+| PEG (or PVA) + water in GROMACS, LigParGen/PolyParGen, NVT/NPT, snapshots, T & E plots, SASA, RDF, H-bonds | `gromacs/README.md` §1 table (Class Test 3 / May 2024 P1 / Dec 2025 P2 rows) |
+| … + ions, production run, interaction energy, MSD | `gromacs/README.md`, Dec 2025 P1 row (`ENERGYGRPS`, `IONS`, `EQ=`) |
+| GCMC water uptake, μVT, relative humidity | `lammps/gcmc_water/` (README §4: μ via pressure + fugacity, not kT ln RH directly) |
+| Green–Kubo viscosity, shear/bulk, N2 | `lammps/n2_gk/` (NVE production; δP for bulk) |
+| LJ fluid, argon, melt/quench, RDF, MSD, D | `lammps/lj_argon/` |
+| "Without the official function" (viscosity, D, RDF, Cv by hand) | `exam_kit/from_scratch/` (scripts + FROM_SCRATCH_properties.pdf) |
+
+## Time plan (180 min)
+| min | Do |
+|---|---|
+| 0–10 | Read both problems; numbers tables; decide the easy one first |
+| 10–25 | Easy problem: build + short test run; start the full run |
+| 25–60 | Hard problem: build + short test; start the full run (both can run at once: split cores, e.g. `NT=10` for GROMACS, `-np 6` for LAMMPS) |
+| 60–140 | Analysis + plots + comments for each as its run finishes |
+| 140–160 | Answer documents (one per problem: question → plot → comment) |
+| 160–170 | Folder per problem, master folder `name-ID`, zip, email to the IC (subject as in the paper) |
+| 170–180 | Buffer |
+
+## Submission format (past papers)
+`name-ID/Problem1_<tool>/`, `name-ID/Problem2_<tool>/`, each with inputs, logs, CSV + PNG, snapshots and an
+answers PDF/DOCX; zip `name-ID.zip`; email to the IC, subject as printed in the paper.
+Leave out `.trr`, `.cpt`, large dumps.

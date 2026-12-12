@@ -1,0 +1,44 @@
+# ============================================================================
+# Generic LJ fluid (argon) like the lab demos: build box -> minimise -> NVT -> NPT (optional)
+# -> production with RDF, MSD (-> diffusion coefficient), trajectory for VMD, thermo for plots.
+# Change T, rho (g/cm^3), N on the command line:
+#   lmp -var T 90 -var rho 1.374 -var N 864 -in in.lj_argon -log log_lj.lammps     (liquid)
+#   lmp -var T 300 -var rho 0.0016 -var N 500 -in in.lj_argon -log log_gas.lammps (gas, 1 atm)
+# Outputs: rdf.dat (g(r) + coordination number), msd.dat (MSD vs step), traj.lammpstrj (VMD),
+#          thermo in the log -> ../tools/log2csv.py ; D and plots -> ../tools/rdf_msd.py
+# ============================================================================
+units           real                    # Angstrom, fs, kcal/mol, atm, K, g/cm^3
+atom_style      atomic
+boundary        p p p
+variable        M     equal 39.948      # g/mol
+variable        L     equal (${N}*${M}/6.02214e23/${rho})^(1.0/3.0)*1e8   # box edge in A
+region          box block 0 ${L} 0 ${L} 0 ${L}
+create_box      1 box
+create_atoms    1 random ${N} 12345 box overlap 2.5 maxtry 200
+mass            1 ${M}
+pair_style      lj/cut 10.0             # ~3 sigma
+pair_coeff      1 1 0.238066 3.405      # eps/kB = 119.8 K, sigma = 3.405 A (argon)
+pair_modify     shift yes
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+minimize        1e-6 1e-8 1000 10000    # remove overlaps from random placement
+reset_timestep  0
+velocity        all create ${T} 87287 mom yes rot yes dist gaussian
+timestep        2.0
+thermo_style    custom step temp press pe ke etotal density vol
+thermo          500
+
+# ---- NVT equilibration (Nose-Hoover, Tdamp = 100 fs) ----
+fix             nvt all nvt temp ${T} ${T} 100.0
+run             25000                   # 50 ps
+
+# ---- production (NVT; switch to "fix nve" for dynamics without a thermostat) ----
+reset_timestep  0
+compute         rdf all rdf 100 1 1 cutoff 9.9          # 100 bins to 9.9 A: g(r) and coordination number
+fix             rdf all ave/time 100 250 25000 c_rdf[*] file rdf.dat mode vector
+compute         msd all msd com yes
+fix             msd all ave/time 100 1 100 c_msd[4] file msd.dat
+dump            d all custom 500 traj.lammpstrj id type x y z
+run             25000                   # 50 ps
+write_data      final.data

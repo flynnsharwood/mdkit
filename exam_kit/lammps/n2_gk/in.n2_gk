@@ -1,0 +1,81 @@
+# ============================================================================
+# May 2024 compre P3: diatomic N2 gas, Green-Kubo SHEAR + BULK viscosity
+# with LAMMPS's own tools (fix ave/correlate), printed in Pa s.
+#   200 N2 (400 atoms), 20x20x20 A box, real units, LJ eps/kB = 47.202 K, sigma = 3.17 A,
+#   cutoff 15 A, bond 1.2 A, K = 1.1 (bond_coeff), soft pre-run dt 4, NVT 50000, GK 50000.
+#
+# Make the data file first:
+#   python3 ../tools/make_diatomic_data.py --N 200 --L 20 --b 1.2 --mass 14.007 -o n2.data
+# Run (one temperature per run; dt = 1 fs at 300 K, 0.1 fs at 700 K as the paper says):
+#   mpirun -np 4 lmp -var T 300 -var dt 1.0 -in in.n2_gk -log log_300.lammps
+#   mpirun -np 4 lmp -var T 700 -var dt 0.1 -in in.n2_gk -log log_700.lammps
+# Then:
+#   python3 ../tools/log2csv.py log_300.lammps --dt 1.0 --plot Temp PotEng Press
+#   python3 ../tools/log2csv.py log_700.lammps --dt 0.1 --plot Temp PotEng Press
+# The last lines of each log print the viscosities. The raw pressure tensor is also written
+# (press_T.dat) so the "by hand" route works too: ../../from_scratch/scripts/gk_viscosity.py
+# ============================================================================
+units           real
+atom_style      bond
+boundary        p p p
+read_data       n2.data
+bond_style      harmonic
+bond_coeff      1 1.1 1.2                 # K (kcal/mol/A^2, LAMMPS harmonic has no 1/2), r0 (A)
+special_bonds   lj 0.0 0.0 0.0            # no LJ between the two atoms of one molecule
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+# ---- 1. soft pre-run: pushes overlapping atoms apart (tip in the paper) ----
+pair_style      soft 3.0
+pair_coeff      1 1 10.0
+velocity        all create ${T} 4928459 mom yes rot yes dist gaussian
+fix             lim all nve/limit 0.1
+timestep        4.0
+thermo          5000
+run             50000
+unfix           lim
+
+# ---- 2. NVT equilibration with the real LJ potential ----
+# eps = 47.202 K * kB = 47.202 * 0.0019872 kcal/mol = 0.093800 kcal/mol
+pair_style      lj/cut 15.0
+pair_coeff      1 1 0.093800 3.17
+pair_modify     shift yes
+timestep        ${dt}
+reset_timestep  0
+fix             nvt all nvt temp ${T} ${T} $(100.0*dt)     # Nose-Hoover, Tdamp = 100 steps
+thermo_style    custom step temp press pe ke etotal
+thermo          100
+variable        p   equal press
+fix             peq all ave/time 1 25000 50000 v_p      # mean pressure over the 2nd half of NVT
+run             50000
+variable        pm  equal $(f_peq)                      # frozen number, used for dP = P - <P>
+print           "mean pressure during equilibration: ${pm} atm"
+
+# ---- 3. Green-Kubo production in NVE (GK needs unperturbed dynamics; T stays ~constant) ----
+unfix           nvt
+unfix           peq
+fix             nve all nve
+reset_timestep  0
+variable        pxy equal pxy
+variable        pxz equal pxz
+variable        pyz equal pyz
+variable        dp  equal press-${pm}
+# shear: <Pab(t)Pab(0)> (mean of Pab is 0) ; bulk: <dP(t)dP(0)>
+variable        s   equal 1            # sample every s steps
+variable        nc  equal 2000         # correlation length (samples); tmax = nc*s*dt
+fix             cor all ave/correlate ${s} ${nc} $(v_s*v_nc) v_pxy v_pxz v_pyz v_dp type auto ave running file acf_${T}.dat
+fix             pav all ave/time 1 50000 50000 v_p ave running
+fix             pt  all ave/time 1 1 1 c_thermo_press[1] c_thermo_press[2] c_thermo_press[3] &
+                c_thermo_press[4] c_thermo_press[5] c_thermo_press[6] file press_${T}.dat
+# unit conversion real -> SI:  eta = V/(kB T) * integral <P P> dt
+#   P: atm -> Pa (101325), V: A^3 -> m^3 (1e-30), t: fs -> s (1e-15)
+variable        kB    equal 1.380649e-23
+variable        scale equal 101325.0^2*1e-30*1e-15*vol/(v_kB*${T})*${s}*${dt}
+thermo_style    custom step temp press pe ke etotal pxy
+thermo          100
+run             50000
+
+variable        shear equal (trap(f_cor[3])+trap(f_cor[4])+trap(f_cor[5]))/3.0*v_scale
+variable        bulk  equal (trap(f_cor[6])-(f_pav-v_pm)^2*(v_nc-1))*v_scale   # removes the offset (<P>_prod - <P>_eq)^2
+print           "RESULT T = ${T} K : shear viscosity = ${shear} Pa s ; bulk viscosity = ${bulk} Pa s ; <P> = $(f_pav) atm"
+write_data      final_${T}.data

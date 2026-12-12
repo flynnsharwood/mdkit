@@ -1,0 +1,49 @@
+stage npt2: t = 0 .. 30 ps; equilibrated part from 15.0 ps
+snapshots: final.png initial.png post_equilibration.png 
+analysis/energy_npt2.xvg: 301 points, x = 0 .. 30 (Time (ps))
+   Potential                    mean(2nd half) =  -6.3272e+05  std =       1062  drift = -139 per x-unit
+   Total Energy                 mean(2nd half) =  -5.0354e+05  std =       1268  drift = -151 per x-unit
+   Temperature                  mean(2nd half) =       300.24  std =      1.354  drift = -0.03 per x-unit
+   Pressure                     mean(2nd half) =      0.53651  std =      112.8  drift = -3.29 per x-unit
+   Density                      mean(2nd half) =       1027.5  std =      2.512  drift = +0.279 per x-unit
+analysis/sasa_npt2.xvg: 31 points, x = 0 .. 30 (Time (ps))
+   Total                        mean(2nd half) =       736.64  std =      1.606  drift = +0.103 per x-unit
+analysis/rdf_PEG_water_npt2.xvg: 1970 points, x = 0 .. 3.938 (r (nm))
+   resname SOL and name OW      mean(2nd half) =       1.0007  std =   0.001895  drift = -0.00163 per x-unit
+   first peak at r = 0.294 nm, g = 0.575; first minimum at r = 0.300 nm, g = 0.559
+analysis/rdf_PEGO_water_npt2.xvg: 1970 points, x = 0 .. 3.938 (r (nm))
+   resname SOL and name OW      mean(2nd half) =       1.0006  std =   0.003559  drift = -0.0015 per x-unit
+   first peak at r = 0.282 nm, g = 1.008; first minimum at r = 0.352 nm, g = 0.419
+analysis/hbnum_PEG_water_npt2.xvg: 31 points, x = 0 .. 30 (Time (ps))
+   Hydrogen bonds               mean(2nd half) =       1081.3  std =      18.39  drift = -1.6 per x-unit
+analysis/msd_water_npt2.xvg: 16 points, x = 0 .. 15 (tau (ps))
+   D[resname SOL] = 4.4291 (+/- 0.11) (1e-5 cm^2/s) mean(2nd half) =       0.3089  std =    0.06119  drift = +0.0267 per x-unit
+analysis/msd_NA_npt2.xvg: 16 points, x = 0 .. 15 (tau (ps))
+   D[resname NA] = 2.4716 (+/- 0.74) (1e-5 cm^2/s) mean(2nd half) =      0.15999  std =    0.03512  drift = +0.0153 per x-unit
+analysis/msd_CL_npt2.xvg: 16 points, x = 0 .. 15 (tau (ps))
+   D[resname CL] = 2.7978 (+/- 0.93) (1e-5 cm^2/s) mean(2nd half) =      0.19961  std =    0.03188  drift = +0.0137 per x-unit
+analysis/msd_I_npt2.xvg: 16 points, x = 0 .. 15 (tau (ps))
+   D[ resname I] = 3.5444 (+/- 0.61) (1e-5 cm^2/s) mean(2nd half) =       0.2215  std =    0.04976  drift = +0.0215 per x-unit
+analysis/rdf_PEG_NA_npt2.xvg: 1970 points, x = 0 .. 3.938 (r (nm))
+   resname NA                   mean(2nd half) =       1.0098  std =    0.02041  drift = -0.00603 per x-unit
+   first peak at r = 0.248 nm, g = 0.307; first minimum at r = 0.264 nm, g = 0.123
+analysis/rdf_PEG_CL_npt2.xvg: 1970 points, x = 0 .. 3.938 (r (nm))
+   resname CL                   mean(2nd half) =      0.99809  std =    0.02616  drift = -0.0162 per x-unit
+   first peak at r = 0.436 nm, g = 0.362; first minimum at r = 0.446 nm, g = 0.138
+analysis/rdf_PEG_I_npt2.xvg: 1970 points, x = 0 .. 3.938 (r (nm))
+   resname I                    mean(2nd half) =       1.0137  std =    0.02315  drift = +0.00776 per x-unit
+   first peak at r = 0.348 nm, g = 0.312; first minimum at r = 0.358 nm, g = 0.295
+analysis/inter_npt2.xvg: 31 points, x = 0 .. 30 (Time (ps))
+   Coul-SR:PEG-SOL              mean(2nd half) =       -27528  std =      305.2  drift = -17.2 per x-unit
+   LJ-SR:PEG-SOL                mean(2nd half) =       -12198  std =      121.3  drift = +2.9 per x-unit
+   Coul-SR:PEG-NA               mean(2nd half) =      -526.44  std =      53.55  drift = +2.13 per x-unit
+   LJ-SR:PEG-NA                 mean(2nd half) =       67.583  std =       15.6  drift = -1.69 per x-unit
+   Coul-SR:PEG-CL               mean(2nd half) =      -44.126  std =      17.15  drift = +1.74 per x-unit
+   LJ-SR:PEG-CL                 mean(2nd half) =        -35.9  std =      8.752  drift = -0.114 per x-unit
+   Coul-SR:PEG-I                mean(2nd half) =      -123.03  std =       34.2  drift = +6.87 per x-unit
+   LJ-SR:PEG-I                  mean(2nd half) =      -47.827  std =      9.117  drift = -1.23 per x-unit
+   interaction energy PEG-SOL      = Coul-SR + LJ-SR =   -39726.0 kJ/mol (mean, 2nd half)
+   interaction energy PEG-NA       = Coul-SR + LJ-SR =     -458.9 kJ/mol (mean, 2nd half)
+   interaction energy PEG-CL       = Coul-SR + LJ-SR =      -80.0 kJ/mol (mean, 2nd half)
+   interaction energy PEG-I        = Coul-SR + LJ-SR =     -170.9 kJ/mol (mean, 2nd half)
+   (only short-range Coulomb + LJ are split by group; PME reciprocal is not)

@@ -1,0 +1,25 @@
+; NVT equilibration: velocity rescale thermostat
+integrator      = md
+dt              = 0.001         ; ps (question: 0.001 ps)
+nsteps          = 100000        ; 100 ps = nsteps * dt
+nstxout-compressed = 1000       ; frame every 1 ps -> xtc
+nstenergy       = 100
+nstlog          = 1000
+continuation    = no
+gen_vel         = yes
+gen_temp        = 400
+gen_seed        = -1
+constraints     = h-bonds
+constraint_algorithm = lincs
+cutoff-scheme   = Verlet
+nstlist         = 10
+coulombtype     = PME
+rcoulomb        = 1.0
+rvdw            = 1.0
+DispCorr        = EnerPres
+tcoupl          = V-rescale
+tc-grps         = System
+tau_t           = 0.1
+ref_t           = 400
+pcoupl          = no
+pbc             = xyz

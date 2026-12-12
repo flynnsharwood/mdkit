@@ -1,0 +1,20 @@
+stage npt1: t = 0 .. 200 ps; equilibrated part from 100.0 ps
+snapshots: final.png initial.png 
+analysis/energy_npt1.xvg: 2001 points, x = 0 .. 200 (Time (ps))
+   Potential                    mean(2nd half) =  -1.1248e+05  std =        557  drift = +0.0436 per x-unit
+   Total Energy                 mean(2nd half) =       -70940  std =      667.9  drift = +0.157 per x-unit
+   Temperature                  mean(2nd half) =       399.82  std =       3.68  drift = +0.00109 per x-unit
+   Pressure                     mean(2nd half) =       10.324  std =        239  drift = +0.0652 per x-unit
+   Density                      mean(2nd half) =       890.13  std =      5.732  drift = -0.0056 per x-unit
+analysis/sasa_npt1.xvg: 201 points, x = 0 .. 200 (Time (ps))
+   Total                        mean(2nd half) =       188.77  std =      3.582  drift = -0.0772 per x-unit
+analysis/rdf_PEG_water_npt1.xvg: 1272 points, x = 0 .. 2.542 (r (nm))
+   resname SOL and name OW      mean(2nd half) =        1.012  std =   0.003726  drift = -0.00133 per x-unit
+   first peak at r = 0.370 nm, g = 0.718; first minimum at r = 0.392 nm, g = 0.717
+analysis/rdf_PEGO_water_npt1.xvg: 1272 points, x = 0 .. 2.542 (r (nm))
+   resname SOL and name OW      mean(2nd half) =       1.0119  std =   0.005263  drift = -0.000806 per x-unit
+   first peak at r = 0.286 nm, g = 0.809; first minimum at r = 0.348 nm, g = 0.459
+analysis/hbnum_PEG_water_npt1.xvg: 201 points, x = 0 .. 200 (Time (ps))
+   Hydrogen bonds               mean(2nd half) =       257.34  std =      10.02  drift = +0.00931 per x-unit
+analysis/msd_water_npt1.xvg: 101 points, x = 0 .. 100 (tau (ps))
+   D[resname SOL] = 13.9984 (+/- 0.02) (1e-5 cm^2/s) mean(2nd half) =        6.293  std =      1.243  drift = +0.0845 per x-unit

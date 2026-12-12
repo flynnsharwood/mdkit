@@ -1,0 +1,37 @@
+# May 2024 compre P3: N2, 200 molecules, 20 A box, LJ eps/kB = 47.202 K, sigma 3.17 A,
+# cutoff 15 A, bond 1.2 A, K = 1.1. Viscosity by hand from the raw pressure tensor.
+# Run:  lmp -var T 300 -var dt 1.0 -in in.n2_gk      and      lmp -var T 700 -var dt 0.1 -in in.n2_gk
+units           real
+atom_style      bond
+boundary        p p p
+read_data       n2.data
+bond_style      harmonic
+bond_coeff      1 1.1 1.2
+special_bonds   lj 0.0 0.0 0.0            # no LJ between the two bonded atoms
+# --- soft pre-run to remove overlaps (tip in the paper)
+pair_style      soft 3.0
+pair_coeff      1 1 10.0
+velocity        all create ${T} 4928459 mom yes rot yes dist gaussian
+fix             lim all nve/limit 0.1
+timestep        4.0
+thermo          5000
+run             50000
+unfix           lim
+# --- LJ, eps = 47.202 K * kB = 0.093799 kcal/mol
+pair_style      lj/cut 15.0
+pair_coeff      1 1 0.093799 3.17
+pair_modify     shift yes
+timestep        ${dt}
+fix             nvt all nvt temp ${T} ${T} $(100*dt)
+thermo_style    custom step temp press pe ke etotal
+thermo          100
+run             50000                      # equilibration
+# --- production: NVE, raw pressure tensor every step
+unfix           nvt
+fix             nve all nve
+reset_timestep  0
+fix             pt all ave/time 1 1 1 c_thermo_press[1] c_thermo_press[2] c_thermo_press[3] &
+                c_thermo_press[4] c_thermo_press[5] c_thermo_press[6] file press_${T}.dat
+thermo_style    custom step temp press pe ke etotal
+run             50000
+write_data      final_${T}.data
