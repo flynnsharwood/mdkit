@@ -22,6 +22,7 @@ Then open a new terminal: `cd ~/mdkit && claude`, log in, and say: *read exam_ki
 | `exam_kit/gromacs/README.md` | polymer + water (+ ions): build, EM, NVT/NPT, analysis |
 | `exam_kit/lammps/README.md` | argon RDF/MSD, N2 Green-Kubo viscosity, water GCMC |
 | `exam_kit/INTERPRETATION.md` | what to write for "comment / discuss" |
+| `SUBMISSION.md`, `pack.py` | folders, answer files, zip, mail |
 | `tools.sh` | which programs this PC has |
 
 On a shared PC, finish with `/logout` in Claude Code, then `bash ~/mdkit/cleanup.sh` (asks before it deletes), and log out of the browser.

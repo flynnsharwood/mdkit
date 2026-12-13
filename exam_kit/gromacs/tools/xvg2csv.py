@@ -31,7 +31,24 @@ def read_xvg(path):
     names = [legends.get(i, ylab if ncol == 1 else f"col{i+1}") for i in range(ncol)]
     return xlab, ylab, names, data
 
+UNIT = {'Potential': 'kJ/mol', 'Total Energy': 'kJ/mol', 'Kinetic En.': 'kJ/mol', 'Temperature': 'K', 'Pressure': 'bar', 'Density': 'kg/m³'}
+
+def axis_label(name, ylab):
+    """Figure label with a unit, ready to submit."""
+    if name in UNIT: return f"{name} ({UNIT[name]})"
+    if re.match(r"(Coul|LJ)-", name): return f"{name} (kJ/mol)"
+    if 'Area' in ylab: return 'SASA (nm²)'
+    if 'MSD' in ylab: return 'MSD (nm²)'
+    if ylab == 'g(r)': return 'g(r)'
+    return name
+
+def title_of(path):
+    t = open(path).read(20000); g = lambda k: (re.search(k + r'\s+"(.*)"', t) or [None, ''])[1]
+    s = clean(g(r'@\s+title'))
+    return f"{s}: {g(r'@ s0 legend')}, {g(r'@ subtitle')}" if 'adial' in s else s
+
 def clean(s):
+    s = s.replace('\\S2\\N', '²').replace('\\S3\\N', '³')
     return re.sub(r"\\[a-zA-Z]+\{?|[{}\\]", "", s)
 
 for path in [a for a in sys.argv[1:] if not a.startswith("--")]:
@@ -46,7 +63,7 @@ for path in [a for a in sys.argv[1:] if not a.startswith("--")]:
     half = len(x) // 2
     for i, name in enumerate(names):
         y = d[:, i + 1]
-        ax = axes[i][0]; ax.plot(x, y, lw=0.8); ax.set_ylabel(clean(name)); ax.grid(alpha=0.3)
+        ax = axes[i][0]; ax.plot(x, y, lw=0.8); ax.set_ylabel(axis_label(clean(name), clean(ylab))); ax.grid(alpha=0.3)
         ys, xs = y[half:], x[half:]
         slope = np.polyfit(xs, ys, 1)[0] if len(xs) > 2 else float("nan")
         print(f"   {clean(name):28s} mean(2nd half) = {ys.mean():12.5g}  std = {ys.std():10.4g}  drift = {slope:+.3g} per x-unit")
@@ -57,5 +74,5 @@ for path in [a for a in sys.argv[1:] if not a.startswith("--")]:
             k = next((i for i in range(j + 1, len(gs) - 4)
                       if gs[i] <= gs[i - 1] and gs[i] <= min(gs[i + 1:i + 4])), j)
             print(f"   first peak at r = {x[j]:.3f} nm, g = {y[j]:.3f}; first minimum at r = {x[k]:.3f} nm, g = {y[k]:.3f}")
-    axes[-1][0].set_xlabel(clean(xlab)); fig.suptitle(base.split("/")[-1]); fig.tight_layout()
+    axes[-1][0].set_xlabel(clean(xlab)); fig.suptitle(title_of(path), fontsize=10); fig.tight_layout()
     fig.savefig(base + ".png", dpi=130); plt.close(fig)

@@ -11,6 +11,9 @@ Each 'run' command starts a new block; minimisation blocks are counted too.
 """
 import argparse, os, sys
 
+# units of 'units real', for the figure labels
+UNIT = {'Temp': ' (K)', 'Press': ' (atm)', 'PotEng': ' (kcal/mol)', 'KinEng': ' (kcal/mol)', 'TotEng': ' (kcal/mol)', 'Density': ' (g/cm³)', 'Volume': ' (Å³)', 'v_nwater': ': number of water molecules', 'v_rho': ' (g/cm³)'}
+
 def blocks(path):
     out, cur, hdr = [], None, None
     for line in open(path, errors="replace"):
@@ -37,6 +40,7 @@ def main():
     ap.add_argument("log"); ap.add_argument("--dt", type=float)
     ap.add_argument("--run", type=int); ap.add_argument("--plot", nargs="*", default=[])
     a = ap.parse_args()
+    real = any(l.split()[:2] == ['units', 'real'] for l in open(a.log, errors='replace'))
     bl = blocks(a.log)
     if not bl: sys.exit("no thermo blocks found")
     base = os.path.splitext(a.log)[0]
@@ -59,7 +63,7 @@ def main():
                 j = cols.index(c)
                 plt.figure(figsize=(6, 3.6))
                 plt.plot([r[xi] for r in rows], [r[j] for r in rows], lw=0.8)
-                plt.xlabel("time (ps)" if a.dt else "step"); plt.ylabel(c); plt.title(f"{os.path.basename(a.log)} run {k}")
+                plt.xlabel("time (ps)" if a.dt else "step"); plt.ylabel(c + UNIT.get(c, '') if real else c); plt.title(f"{os.path.basename(a.log)} run {k}")
                 plt.tight_layout(); out = f"{base}_run{k}_{c}.png"; plt.savefig(out, dpi=150); plt.close()
                 print("  wrote", out)
 

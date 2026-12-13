@@ -24,6 +24,7 @@ echo "stage $ST: t = $T0 .. $(python3 -c "print($T0+$T_END)") ps; equilibrated p
 xvg() { python3 "$HERE/tools/xvg2csv.py" "$@" | tee -a $A/SUMMARY.txt; }
 
 # 1. snapshots (polymer only), whole molecules
+for g in initial.gro $ST.gro; do [ -f $g ] && ! grep -qE "^ *[0-9]+$POLY " $g && echo "!! $g has no residue '$POLY': its snapshot will be EMPTY. Rename the residue in it, or set POLY= (names there: $(awk 'NR>2 && NF>3{sub(/^[0-9]+/,"",$1); print $1}' $g | sort -u | head -5 | tr '\n' ' '))" | tee -a $A/SUMMARY.txt; done
 gmx -quiet trjconv -s $ST.tpr -f $ST.gro -o final_whole.gro -pbc mol <<< "0" >/dev/null 2>&1
 snap() { echo quit | SNAP_IN="$1" SNAP_OUT="snapshots/$2" SNAP_SEL="resname $POLY" ${VMD_CMD:-$(command -v vmd >/dev/null && echo vmd || echo micromamba run -n vmd vmd)} -dispdev text -e "$HERE/tools/snapshot.tcl" >/dev/null 2>&1
          python3 -c "from PIL import Image; Image.open('snapshots/$2.tga').save('snapshots/$2.png')" && rm -f snapshots/$2.tga; }

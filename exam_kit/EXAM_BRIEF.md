@@ -71,11 +71,12 @@ Leaving: confirm the submission was sent, then `/logout`, then `bash ~/mdkit/cle
 | 10–25 | Easy problem: build + short test run; start the full run |
 | 25–60 | Hard problem: build + short test; start the full run (both can run at once: split cores, e.g. `NT=10` for GROMACS, `-np 6` for LAMMPS) |
 | 60–140 | Analysis + plots + comments for each as its run finishes |
-| 140–160 | Answer documents (one per problem: question → plot → comment) |
-| 160–170 | Folder per problem, master folder `name-ID`, zip, email to the IC (subject as in the paper) |
+| 120 | First `pack.py` run: a zip that could be sent |
+| 140–155 | Finish both `answers.html` (question → plot → comment) |
+| 155–170 | `pack.py`, look at every PDF page, mail the zip, check it in Sent |
 | 170–180 | Buffer |
 
-## Submission format (past papers)
-`name-ID/Problem1_<tool>/`, `name-ID/Problem2_<tool>/`, each with inputs, logs, CSV + PNG, snapshots and an
-answers PDF/DOCX; zip `name-ID.zip`; email to the IC, subject as printed in the paper.
-Leave out `.trr`, `.cpt`, large dumps.
+## Submission
+Follow `~/mdkit/SUBMISSION.md`: create `~/name-ID/Problem1_<tool>/` and `Problem2_<tool>/` at the start, write `answers.html` with TODOs while the
+runs go, fill it after each analysis, then `python3 ~/mdkit/pack.py ~/name-ID` (PDFs, checks, zip). Run simulations in `~/run_gmx` and `~/run_lmp`,
+**not** inside `~/mdkit` (cleanup.sh deletes it). The student mails the zip to the IC, subject as printed in the paper.
