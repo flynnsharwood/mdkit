@@ -6,11 +6,11 @@ Paths are relative to ~/mdkit on the PC the student is using.
 # No Claude Code on this PC? Use claude.ai in the browser
 
 1. Get the kit: `curl -fsSL https://is.gd/mdkit26 | bash -s -- --kit` (or GitHub page > Code > Download ZIP, unzip to `~/mdkit`).
-2. Open claude.ai, log in, start a new chat (best model), and **upload** `WEB_BUNDLE.md` + the question paper (PDF, or paste the text).
+2. Open claude.ai, log in, start a new chat (best model), and **upload** `WEB_BUNDLE.md`. Then give the question: type it in (the paper may be on paper only), or upload it if there is a file.
 3. Paste this:
 
 > I have a 3 h open-book exam with one GROMACS and one LAMMPS problem; AI and internet are allowed. The uploaded bundle holds tested scripts that are also on this PC in ~/mdkit. gmx, lmp and vmd are installed natively. You cannot run anything here: I run your commands and paste the output back.
-> First list every number in the question in a table (N, box, T, P, time, timestep, ensembles, outputs asked). Then give me ONE copy-paste block at a time, starting from the kit's scripts and not from scratch, with a 2 to 5 ps test run before the full run. Wait for my output before the next block. After the runs, write the comments with my numbers, using INTERPRETATION.md.
+> I may have typed the question by hand from a printed paper: if a number, unit or stage is missing or looks odd, ask me. First list every number in the question in a table (N, box, T, P, time, timestep, ensembles, outputs asked). Then give me ONE copy-paste block at a time, starting from the kit's scripts and not from scratch, with a 2 to 5 ps test run before the full run. Wait for my output before the next block. After the runs, write the comments with my numbers, using INTERPRETATION.md.
 
 4. When something fails, run this in the run folder and paste what it prints: `bash ~/mdkit/paste_me.sh`
 5. For comments: paste `analysis/SUMMARY.txt` and upload the PNG plots.
@@ -26,7 +26,8 @@ computer are allowed; phones are not. No theory questions.
 ## Rules for you
 1. **Start from the tested kits, do not write inputs from scratch.** LAMMPS: `exam_kit/lammps/README.md`.
    GROMACS: `exam_kit/gromacs/README.md` (`run_pipeline.sh` + `analyse.sh`). Copy a folder, change numbers.
-2. Read the question **word by word** and list every number (box, N, T, P, time, timestep, ensemble order,
+2. **The question paper may be on paper only**, so the student may type it in, perhaps shortened or with typos. Never wait for a file.
+   If a number, unit or stage is missing or looks odd, ask; do not guess. Read the question **word by word** and list every number (box, N, T, P, time, timestep, ensemble order,
    thermostat/barostat names, output asked) in a table before running anything. Show the table to the student.
 3. Run the short version first (2–5 ps) to catch errors in seconds, then the full run in the background.
    While it runs, prepare the analysis and the answer document.
@@ -45,12 +46,32 @@ computer are allowed; phones are not. No theory questions.
 Run `bash ~/mdkit/tools.sh` first. On the lab PCs the programs are installed **natively**: call them directly.
 | Tool | How |
 |---|---|
-| GROMACS | `gmx` (or `gmx_mpi`: the scripts pick it up). Check `gmx --version`; the kit was tested on 2026.3. Old versions have another syntax for `gmx hbond` (asks for two groups) and `gmx msd` (no `-sel`); `analyse.sh` falls back to it by itself |
+| GROMACS | `gmx` (or `gmx_mpi`: the scripts pick it up). Check `gmx --version`; the kit was tested on 2026.3 and on the lab's 2025.4. Old versions have another syntax for `gmx hbond` (asks for two groups) and `gmx msd` (no `-sel`); `analyse.sh` falls back to it by itself |
 | LAMMPS | `lmp -in in.x`, `mpirun -np 4 lmp -in in.x`. The name can differ (`lmp_mpi`, `lmp_serial`, `lammps`) |
 | `fix gcmc` | needs the MC package: `lmp -h \| grep -w gcmc`. Missing? `bash ~/mdkit/install.sh --tools`, then `micromamba run -n lammps lmp` |
 | VMD | `vmd` (GUI); headless `vmd -dispdev text -e script.tcl` (see `gromacs/tools/snapshot.tcl`) |
 | Plots / Excel | `xmgrace x.xvg`, `gromacs/tools/xvg2csv.py`, `lammps/tools/log2csv.py`, LibreOffice Calc |
 | Anything missing | `bash ~/mdkit/install.sh --tools` (user-level, no admin) |
+
+## Lab PC (one tested on 13 Dec 2026; yours may be a different but similar one)
+Ubuntu 26.04, i7-12700 (12 cores / 20 threads), 14 GB RAM, no usable GPU. GROMACS 2025.4 (`gmx`), LAMMPS 20251210 (`lmp`, **has** `fix gcmc`),
+Open MPI 5, VMD, packmol, python3 + numpy + matplotlib + PIL, LibreOffice. Missing: xmgrace, micromamba.
+
+**Freeze at startup:** without `HWLOC_COMPONENTS=-gl`, `lmp` and `gmx mdrun` hung forever there (0 % CPU, no output), while `gmx --version`
+and `grompp` worked. The installer and the kit scripts set it. In any other terminal check `echo $HWLOC_COMPONENTS`; if it is
+empty: `export HWLOC_COMPONENTS=-gl`. **Rule: if a program prints nothing and uses 0 % CPU for 15 s, it is frozen. Check that variable, do not wait.**
+
+MPI: at most `-np 12` (16 was refused); 4 is enough for these kits.
+
+| Measured there | Time |
+|---|---|
+| Class Test 3 size (50 PEG-5, 5 nm) | 56 ns/day: 200 ps in about 5 min |
+| Dec 2025 P1 size (100 PEG-10 + ions, 8 nm) | 11.8 ns/day: 200 + 300 ps in about 1 h. Still start it first |
+| `lj_argon`, 4 ranks, full run | 8 s |
+| `n2_gk`, 300 K, 4 ranks, full run | 49 s |
+| `gcmc_water`, RH 0.2, full run | under 1 s |
+
+Leaving: confirm the submission was sent, then `/logout`, then `bash ~/mdkit/cleanup.sh`, then log out of the browser.
 
 ## Likely problems and where the answer starts
 | If the problem says | Start from |
@@ -80,7 +101,7 @@ Leave out `.trr`, `.cpt`, large dumps.
 
 
 =================== FILE: exam_kit/gromacs/README.md
-# GROMACS kit (tested 11 Dec 2026, GROMACS 2026.3)
+# GROMACS kit (tested Dec 2026 on GROMACS 2026.3; pipeline and analysis also pass on the lab PC's 2025.4)
 
 The GROMACS problem will look like **Class Test 3 (2026)** = **May 2024 P1** without the NVT stage
 (50 PEG-5 in 5 nm water box, 400 K, 1 bar, 200 ps), or the harder **Dec 2025 P1**
@@ -93,7 +114,7 @@ The GROMACS problem will look like **Class Test 3 (2026)** = **May 2024 P1** wit
 ## 0. Before you start (2 min)
 | Check | Command | Expected |
 |---|---|---|
-| GROMACS | `gmx --version \| head -5` | a version line (kit tested on 2026.3) |
+| GROMACS | `gmx --version \| head -5` | a version line (tested on 2026.3 and 2025.4) |
 | VMD | `vmd -dispdev text -e /dev/null` | "Exiting normally" |
 | Python plots | `python3 -c "import numpy, matplotlib, PIL"` | no error |
 | Offline PEG builder (only if LigParGen is down) | `micromamba run -n pegtools python3 tools/make_peg_opls.py 5` | `PEG5: 38 atoms ... net charge -0.000` |
@@ -218,7 +239,7 @@ with the subject in the paper. Do not include `.trr`/`.cpt` (large); `.xtc` only
 =================== FILE: exam_kit/gromacs/run_pipeline.sh
 #!/usr/bin/env bash
 # GROMACS pipeline: polymer chains (+ ions) in water -> EM -> NVT/NPT stages.
-# Tested 11 Dec 2026 on GROMACS 2026.3.
+# Tested Dec 2026 on GROMACS 2026.3 and, on a lab PC, 2025.4.
 #
 # Usage (from an empty run folder):
 #   MOL=PEG5 MOLFILES=../tools NMOL=50 BOX=5 STAGES="npt:400:200" bash ../run_pipeline.sh
@@ -238,6 +259,8 @@ with the subject in the paper. Do not include `.trr`/`.cpt` (large); `.xtc` only
 #   ENERGYGRPS  index groups = RESIDUE names, e.g. "PEG SOL NA CL I" -> interaction energies in gmx energy (CPU only)
 #   DT        timestep in ps (default 0.001)      NT  threads for mdrun (default: all)
 set -euo pipefail
+# hwloc's OpenGL plugin can freeze lmp and gmx mdrun at startup (0 % CPU, no output): skip it
+export HWLOC_COMPONENTS=-gl
 # native gmx, gmx_mpi, or the micromamba env
 command -v gmx >/dev/null || { if command -v gmx_mpi >/dev/null; then gmx() { gmx_mpi "$@"; }; else gmx() { micromamba run -n gromacs gmx "$@"; }; fi; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -328,6 +351,8 @@ log "done. Stages: em $(ls -1 *.tpr | grep -v em.tpr | sed 's/.tpr//' | tr '\n' 
 #   IONS="NA CL I" EGRPS="PEG SOL NA CL I" bash ../analyse.sh npt2   # + ion RDF/MSD, PEG-ion/water energies
 # Output: analysis/*.xvg + *.csv (open in Excel) + *.png, snapshots/*.png, analysis/SUMMARY.txt
 set -uo pipefail
+# hwloc's OpenGL plugin can freeze lmp and gmx mdrun at startup (0 % CPU, no output): skip it
+export HWLOC_COMPONENTS=-gl
 # native gmx, gmx_mpi, or the micromamba env
 command -v gmx >/dev/null || { if command -v gmx_mpi >/dev/null; then gmx() { gmx_mpi "$@"; }; else gmx() { micromamba run -n gromacs gmx "$@"; }; fi; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -547,18 +572,18 @@ The LAMMPS problem will look like May 2024 P2 (GCMC water uptake) or P3 (Green�
 ## 0. Before you start (2 min)
 | Check | Command | Expected |
 |---|---|---|
-| LAMMPS without MC (system) | `lmp -h \| head -3` | a version line |
+| LAMMPS | `lmp -h \| head -3` | a version line |
 | LAMMPS with MC | `lmp -h \| grep -w gcmc` | prints `gcmc` |
-| MPI | `mpirun -np 4 lmp -in in.x` | 4–8 ranks are fine (18 cores) |
+| MPI | `mpirun -np 4 lmp -in in.x` | 4 ranks are enough; at most 12 on the lab PCs |
 | Python plots | `python3 -c "import numpy, matplotlib"` | no error |
 
-`fix gcmc` needs the MC package. If the second check prints nothing: `bash ~/mdkit/install.sh --tools`, then use `micromamba run -n lammps lmp` instead of `lmp`.
+`fix gcmc` needs the MC package. **The lab PCs' own `lmp` has it** (checked 13 Dec): use plain `lmp` there. If the second check prints nothing: `bash ~/mdkit/install.sh --tools`, then use `micromamba run -n lammps lmp` instead of `lmp`.
 
 ## 1. Folders
 | Folder | Problem type | Run | Tested result |
 |---|---|---|---|
 | `n2_gk/` | May 2024 P3: N2 (200 molecules, 20 Å box, LJ 47.202 K / 3.17 Å, rc 15 Å, bond 1.2 Å, K 1.1): soft pre-run → NVT 50 000 → Green–Kubo 50 000, **shear + bulk viscosity in Pa s**, T and PE plots | `mpirun -np 4 lmp -var T 300 -var dt 1.0 -in in.n2_gk -log log_300.lammps` (and `T 700 dt 0.1`) | 300 K: shear **3.50e-4 Pa s**, bulk **5.5e-5 Pa s**, ⟨P⟩ ≈ 8 700 atm; 700 K: shear 2.68e-4, bulk 4.3e-5 (noisy: only 5 ps). Run time ~1.5 min per T on 4 ranks |
-| `gcmc_water/` | May 2024 P2: SPC/E water, μVT at RH = 20 %, 300 K, 1.2 nm box, 100 000 steps; N vs step, density, volumetric capacity | `lmp -var RH 0.2 -in in.gcmc_water -log log_gcmc.lammps` | ⟨N⟩ ≈ **0.004** (box empty almost always) = ideal-gas estimate PV/kT = 8.5e-5: water vapour at 203 Pa. Check run at absurd RH = 1e5: box fills with liquid, 65 molecules, 1.13 g/cm³ (`check_highRH/`) |
+| `gcmc_water/` | May 2024 P2: SPC/E water, μVT at RH = 20 %, 300 K, 1.2 nm box, 100 000 steps; N vs step, density, volumetric capacity | `lmp -var RH 0.2 -in in.gcmc_water -log log_gcmc.lammps` | ⟨N⟩ = **0** (box empty in every production sample), which agrees with the ideal-gas estimate PV/kT = 8.5e-5: water vapour at 203 Pa. Check run at absurd RH = 1e5: box fills with liquid, 65 molecules, 1.13 g/cm³ (`check_highRH/`) |
 | `lj_argon/` | Lab style (Demo 1–3): LJ argon at any T, ρ: minimise → NVT → production with RDF, MSD, trajectory | `mpirun -np 4 lmp -var T 90 -var rho 1.374 -var N 864 -in in.lj_argon -log log_lj.lammps` | liquid 90 K: RDF peak 3.71 Å (g = 2.88), first min 5.30 Å, **CN 12.6**; **D = 2.36e-9 m²/s** (exp ≈ 2.4e-9) |
 | `tools/` | `make_diatomic_data.py` (data file with molecule IDs + bonds; replaces genlam.m), `log2csv.py` (thermo → CSV for Excel + PNG), `rdf_msd.py` (g(r), CN, MSD → D) | see each file's header | |
 
@@ -584,7 +609,8 @@ The LAMMPS problem will look like May 2024 P2 (GCMC water uptake) or P3 (Green�
 Green–Kubo: η = V/(kB T) ∫⟨P_ab(t)P_ab(0)⟩dt (shear, average xy, xz, yz); η_bulk = V/(kB T) ∫⟨δP(t)δP(0)⟩dt with δP = P − ⟨P⟩. Conversion factor used in the inputs: `101325^2 * 1e-30 * 1e-15 * V(Å^3) / (kB * T) * dt(fs)` → Pa s.
 
 ## 4. Traps found while testing (each one cost a failed run)
-- **System `lmp` has no MC package** → "Unrecognized fix style gcmc". Use the `lammps` env.
+- **An `lmp` without the MC package** → "Unrecognized fix style gcmc". Use the `lammps` env. (The lab PCs' `lmp` has the package.)
+- **"Non-numeric atom coords" in GCMC**: a second `run` that starts with an empty box crashes. The input uses one continuous run (tested at RH 0.2 to 1e5); do not split it.
 - **GCMC μ**: the question writes μ − μ0 = kB T ln RH. In LAMMPS give `pressure P fugacity_coeff 1` with P = RH × P0 (P0 = 1017 Pa = 0.010037 atm for SPC/E at 300 K → 0.002007 atm at RH 0.2). Passing μ = kT ln 0.2 = −0.96 kcal/mol directly is wrong: LAMMPS's μ is absolute (includes the de Broglie term, Λ = 0.237 Å); the right absolute value is **−12.60 kcal/mol**, and −0.96 would overfill the box.
 - **GCMC + rigid water**: `fix gcmc ... shake wshake` needs MC moves = 0 ("Cannot use fix gcmc shake with MC moves"); MD (fix nvt) moves the molecules between exchanges. Use `compute_modify thermo_temp dynamic/dof yes`.
 - **Empty box + Ewald**: "Must use kspace_modify gewald for uncharged system" → `kspace_modify gewald 0.3`.
@@ -601,16 +627,17 @@ Green–Kubo: η = V/(kB T) ∫⟨P_ab(t)P_ab(0)⟩dt (shear, average xy, xz, yz
 - **Viscosity vs T** (gas): kinetic theory η ∝ √T, rises with T; in this dense box the result fell (0.35 → 0.27 mPa s at 300 → 700 K), but the 700 K value has a large error (5 ps run), so say the trend is within the noise and that a dilute gas would rise with T.
 - **RDF**: first peak ≈ σ·2^(1/6) (3.8 Å for Ar); coordination number ≈ 12 in a liquid; g → 1 at large r (no long-range order).
 - **MSD**: linear at long times → diffusive; D = slope/6.
+- **GCMC, flat zero at RH 0.2 is the right answer, not a failed run.** Ready sentence: *"The average number of water molecules is 0 within the sampling, because the reservoir is a vapour at only 203 Pa: the ideal-gas estimate PV/kT is 8.5 × 10⁻⁵ molecules in a 1.73 nm³ box, i.e. about one molecule in every 12 000 samples, and the production run has 800. A bulk box without an adsorbent therefore shows no uptake at RH = 20 %."* Show that the method works with a run at high RH (RH 200: the box fills, ⟨N⟩ ≈ 53, 0.92 g/cm³; takes a few minutes).
 - **GCMC**: N fluctuates (μVT); report the mean after equilibration; compare with the ideal gas PV/kT; a material/pore in the box raises uptake far above it.
 
 
 =================== FILE: exam_kit/lammps/gcmc_water/in.gcmc_water
 # ============================================================================
 # May 2024 compre P2: GCMC water uptake at RH = 20 %, 300 K, 1.2 nm periodic box
-# Needs the MC package: use the conda-forge LAMMPS   ->  micromamba run -n lammps lmp ...
-# (the system /usr/bin/lmp on this laptop has NO MC package: "Unrecognized fix style gcmc")
+# Needs the MC package. The lab PCs' own lmp HAS it. If lmp says "Unrecognized fix style gcmc":
+#   bash ~/mdkit/install.sh --tools, then  micromamba run -n lammps lmp  instead of lmp
 #
-# Run:   micromamba run -n lammps lmp -var RH 0.2 -in in.gcmc_water -log log_gcmc.lammps
+# Run:   lmp -var RH 0.2 -in in.gcmc_water -log log_gcmc.lammps
 # Then:  python3 ../tools/log2csv.py log_gcmc.lammps --plot v_nwater
 #        (N water vs step = question 1; the log's last lines give <N>, density, capacity = question 2)
 #
@@ -664,7 +691,7 @@ fix             mc water gcmc 100 100 0 0 29494 ${T} 0.0 0.5 mol h2o &
 
 variable        nwater   equal count(water)/3
 variable        rho      equal v_nwater*18.015/6.02214e23/(vol*1e-24)       # g/cm^3
-variable        cap      equal v_nwater/(vol*1e-27)                          # molecules per nm^3
+variable        cap      equal v_nwater/(vol*1e-3)                           # molecules per nm^3
 variable        iacc     equal f_mc[4]/(f_mc[3]+1e-10)                       # insertion acceptance
 variable        dacc     equal f_mc[6]/(f_mc[5]+1e-10)                       # deletion acceptance
 thermo_style    custom step temp pe v_nwater v_rho v_iacc v_dacc
@@ -672,9 +699,9 @@ thermo          1000
 timestep        1.0
 fix             avg all ave/time 100 1 100 v_nwater v_rho file nwater_vs_step.dat
 
-run             20000                                 # equilibration
-fix             nav all ave/time 100 1 100 v_nwater v_rho v_cap ave running   # running mean over production
-run             80000                                 # production (total 100000 steps)
+fix             nav all ave/time 100 1 100 v_nwater v_rho v_cap ave running start 20100   # running mean, first 20000 steps left out
+run             100000                                # one run: 20000 equilibration + 80000 production
+# Do not split this into two run commands: starting a run with an empty box crashes ("Non-numeric atom coords").
 print           "RESULT RH = ${RH}: <N_water> = $(f_nav[1]) ; density = $(f_nav[2]) g/cm^3 ; capacity = $(f_nav[3]) molecules/nm^3 = $(f_nav[2]*1000) kg/m^3"
 print           "Ideal-gas check: N = P V / kT = $(v_Pres*101325*(v_L*1e-10)^3/(1.380649e-23*v_T)) molecules"
 

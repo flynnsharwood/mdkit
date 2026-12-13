@@ -1,9 +1,9 @@
 # ============================================================================
 # May 2024 compre P2: GCMC water uptake at RH = 20 %, 300 K, 1.2 nm periodic box
-# Needs the MC package: use the conda-forge LAMMPS   ->  micromamba run -n lammps lmp ...
-# (the system /usr/bin/lmp on this laptop has NO MC package: "Unrecognized fix style gcmc")
+# Needs the MC package. The lab PCs' own lmp HAS it. If lmp says "Unrecognized fix style gcmc":
+#   bash ~/mdkit/install.sh --tools, then  micromamba run -n lammps lmp  instead of lmp
 #
-# Run:   micromamba run -n lammps lmp -var RH 0.2 -in in.gcmc_water -log log_gcmc.lammps
+# Run:   lmp -var RH 0.2 -in in.gcmc_water -log log_gcmc.lammps
 # Then:  python3 ../tools/log2csv.py log_gcmc.lammps --plot v_nwater
 #        (N water vs step = question 1; the log's last lines give <N>, density, capacity = question 2)
 #
@@ -57,7 +57,7 @@ fix             mc water gcmc 100 100 0 0 29494 ${T} 0.0 0.5 mol h2o &
 
 variable        nwater   equal count(water)/3
 variable        rho      equal v_nwater*18.015/6.02214e23/(vol*1e-24)       # g/cm^3
-variable        cap      equal v_nwater/(vol*1e-27)                          # molecules per nm^3
+variable        cap      equal v_nwater/(vol*1e-3)                           # molecules per nm^3
 variable        iacc     equal f_mc[4]/(f_mc[3]+1e-10)                       # insertion acceptance
 variable        dacc     equal f_mc[6]/(f_mc[5]+1e-10)                       # deletion acceptance
 thermo_style    custom step temp pe v_nwater v_rho v_iacc v_dacc
@@ -65,8 +65,8 @@ thermo          1000
 timestep        1.0
 fix             avg all ave/time 100 1 100 v_nwater v_rho file nwater_vs_step.dat
 
-run             20000                                 # equilibration
-fix             nav all ave/time 100 1 100 v_nwater v_rho v_cap ave running   # running mean over production
-run             80000                                 # production (total 100000 steps)
+fix             nav all ave/time 100 1 100 v_nwater v_rho v_cap ave running start 20100   # running mean, first 20000 steps left out
+run             100000                                # one run: 20000 equilibration + 80000 production
+# Do not split this into two run commands: starting a run with an empty box crashes ("Non-numeric atom coords").
 print           "RESULT RH = ${RH}: <N_water> = $(f_nav[1]) ; density = $(f_nav[2]) g/cm^3 ; capacity = $(f_nav[3]) molecules/nm^3 = $(f_nav[2]*1000) kg/m^3"
 print           "Ideal-gas check: N = P V / kT = $(v_Pres*101325*(v_L*1e-10)^3/(1.380649e-23*v_T)) molecules"

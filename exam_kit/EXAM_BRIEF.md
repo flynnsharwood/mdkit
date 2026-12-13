@@ -7,7 +7,8 @@ computer are allowed; phones are not. No theory questions.
 ## Rules for you
 1. **Start from the tested kits, do not write inputs from scratch.** LAMMPS: `exam_kit/lammps/README.md`.
    GROMACS: `exam_kit/gromacs/README.md` (`run_pipeline.sh` + `analyse.sh`). Copy a folder, change numbers.
-2. Read the question **word by word** and list every number (box, N, T, P, time, timestep, ensemble order,
+2. **The question paper may be on paper only**, so the student may type it in, perhaps shortened or with typos. Never wait for a file.
+   If a number, unit or stage is missing or looks odd, ask; do not guess. Read the question **word by word** and list every number (box, N, T, P, time, timestep, ensemble order,
    thermostat/barostat names, output asked) in a table before running anything. Show the table to the student.
 3. Run the short version first (2–5 ps) to catch errors in seconds, then the full run in the background.
    While it runs, prepare the analysis and the answer document.
@@ -26,12 +27,32 @@ computer are allowed; phones are not. No theory questions.
 Run `bash ~/mdkit/tools.sh` first. On the lab PCs the programs are installed **natively**: call them directly.
 | Tool | How |
 |---|---|
-| GROMACS | `gmx` (or `gmx_mpi`: the scripts pick it up). Check `gmx --version`; the kit was tested on 2026.3. Old versions have another syntax for `gmx hbond` (asks for two groups) and `gmx msd` (no `-sel`); `analyse.sh` falls back to it by itself |
+| GROMACS | `gmx` (or `gmx_mpi`: the scripts pick it up). Check `gmx --version`; the kit was tested on 2026.3 and on the lab's 2025.4. Old versions have another syntax for `gmx hbond` (asks for two groups) and `gmx msd` (no `-sel`); `analyse.sh` falls back to it by itself |
 | LAMMPS | `lmp -in in.x`, `mpirun -np 4 lmp -in in.x`. The name can differ (`lmp_mpi`, `lmp_serial`, `lammps`) |
 | `fix gcmc` | needs the MC package: `lmp -h \| grep -w gcmc`. Missing? `bash ~/mdkit/install.sh --tools`, then `micromamba run -n lammps lmp` |
 | VMD | `vmd` (GUI); headless `vmd -dispdev text -e script.tcl` (see `gromacs/tools/snapshot.tcl`) |
 | Plots / Excel | `xmgrace x.xvg`, `gromacs/tools/xvg2csv.py`, `lammps/tools/log2csv.py`, LibreOffice Calc |
 | Anything missing | `bash ~/mdkit/install.sh --tools` (user-level, no admin) |
+
+## Lab PC (one tested on 13 Dec 2026; yours may be a different but similar one)
+Ubuntu 26.04, i7-12700 (12 cores / 20 threads), 14 GB RAM, no usable GPU. GROMACS 2025.4 (`gmx`), LAMMPS 20251210 (`lmp`, **has** `fix gcmc`),
+Open MPI 5, VMD, packmol, python3 + numpy + matplotlib + PIL, LibreOffice. Missing: xmgrace, micromamba.
+
+**Freeze at startup:** without `HWLOC_COMPONENTS=-gl`, `lmp` and `gmx mdrun` hung forever there (0 % CPU, no output), while `gmx --version`
+and `grompp` worked. The installer and the kit scripts set it. In any other terminal check `echo $HWLOC_COMPONENTS`; if it is
+empty: `export HWLOC_COMPONENTS=-gl`. **Rule: if a program prints nothing and uses 0 % CPU for 15 s, it is frozen. Check that variable, do not wait.**
+
+MPI: at most `-np 12` (16 was refused); 4 is enough for these kits.
+
+| Measured there | Time |
+|---|---|
+| Class Test 3 size (50 PEG-5, 5 nm) | 56 ns/day: 200 ps in about 5 min |
+| Dec 2025 P1 size (100 PEG-10 + ions, 8 nm) | 11.8 ns/day: 200 + 300 ps in about 1 h. Still start it first |
+| `lj_argon`, 4 ranks, full run | 8 s |
+| `n2_gk`, 300 K, 4 ranks, full run | 49 s |
+| `gcmc_water`, RH 0.2, full run | under 1 s |
+
+Leaving: confirm the submission was sent, then `/logout`, then `bash ~/mdkit/cleanup.sh`, then log out of the browser.
 
 ## Likely problems and where the answer starts
 | If the problem says | Start from |

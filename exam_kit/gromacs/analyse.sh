@@ -5,6 +5,8 @@
 #   IONS="NA CL I" EGRPS="PEG SOL NA CL I" bash ../analyse.sh npt2   # + ion RDF/MSD, PEG-ion/water energies
 # Output: analysis/*.xvg + *.csv (open in Excel) + *.png, snapshots/*.png, analysis/SUMMARY.txt
 set -uo pipefail
+# hwloc's OpenGL plugin can freeze lmp and gmx mdrun at startup (0 % CPU, no output): skip it
+export HWLOC_COMPONENTS=-gl
 # native gmx, gmx_mpi, or the micromamba env
 command -v gmx >/dev/null || { if command -v gmx_mpi >/dev/null; then gmx() { gmx_mpi "$@"; }; else gmx() { micromamba run -n gromacs gmx "$@"; }; fi; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

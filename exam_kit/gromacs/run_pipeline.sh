@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GROMACS pipeline: polymer chains (+ ions) in water -> EM -> NVT/NPT stages.
-# Tested 11 Dec 2026 on GROMACS 2026.3.
+# Tested Dec 2026 on GROMACS 2026.3 and, on a lab PC, 2025.4.
 #
 # Usage (from an empty run folder):
 #   MOL=PEG5 MOLFILES=../tools NMOL=50 BOX=5 STAGES="npt:400:200" bash ../run_pipeline.sh
@@ -20,6 +20,8 @@
 #   ENERGYGRPS  index groups = RESIDUE names, e.g. "PEG SOL NA CL I" -> interaction energies in gmx energy (CPU only)
 #   DT        timestep in ps (default 0.001)      NT  threads for mdrun (default: all)
 set -euo pipefail
+# hwloc's OpenGL plugin can freeze lmp and gmx mdrun at startup (0 % CPU, no output): skip it
+export HWLOC_COMPONENTS=-gl
 # native gmx, gmx_mpi, or the micromamba env
 command -v gmx >/dev/null || { if command -v gmx_mpi >/dev/null; then gmx() { gmx_mpi "$@"; }; else gmx() { micromamba run -n gromacs gmx "$@"; }; fi; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,4 +1,4 @@
-# GROMACS kit (tested 11 Dec 2026, GROMACS 2026.3)
+# GROMACS kit (tested Dec 2026 on GROMACS 2026.3; pipeline and analysis also pass on the lab PC's 2025.4)
 
 The GROMACS problem will look like **Class Test 3 (2026)** = **May 2024 P1** without the NVT stage
 (50 PEG-5 in 5 nm water box, 400 K, 1 bar, 200 ps), or the harder **Dec 2025 P1**
@@ -11,7 +11,7 @@ The GROMACS problem will look like **Class Test 3 (2026)** = **May 2024 P1** wit
 ## 0. Before you start (2 min)
 | Check | Command | Expected |
 |---|---|---|
-| GROMACS | `gmx --version \| head -5` | a version line (kit tested on 2026.3) |
+| GROMACS | `gmx --version \| head -5` | a version line (tested on 2026.3 and 2025.4) |
 | VMD | `vmd -dispdev text -e /dev/null` | "Exiting normally" |
 | Python plots | `python3 -c "import numpy, matplotlib, PIL"` | no error |
 | Offline PEG builder (only if LigParGen is down) | `micromamba run -n pegtools python3 tools/make_peg_opls.py 5` | `PEG5: 38 atoms ... net charge -0.000` |
