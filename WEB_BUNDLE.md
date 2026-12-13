@@ -612,9 +612,10 @@ Green–Kubo: η = V/(kB T) ∫⟨P_ab(t)P_ab(0)⟩dt (shear, average xy, xz, yz
 
 ## 4. Traps found while testing (each one cost a failed run)
 - **An `lmp` without the MC package** → "Unrecognized fix style gcmc". Use the `lammps` env. (The lab PCs' `lmp` has the package.)
-- **"Non-numeric atom coords" in GCMC**: a second `run` that starts with an empty box crashes. The input uses one continuous run (tested at RH 0.2 to 1e5); do not split it.
+- **"Non-numeric atom coords" in GCMC**: a second `run` that starts with an empty box crashes. The input uses one continuous run; do not split it.
+- **GCMC thermostat**: `fix nvt` kept a filled box at ~25 K instead of 300 K, because its degrees of freedom do not follow N (and with `dynamic/dof` it crashes on an empty box). The input uses Langevin. Say so in the answer, and always look at the Temp column. With 0 molecules Temp = 0 is normal.
 - **GCMC μ**: the question writes μ − μ0 = kB T ln RH. In LAMMPS give `pressure P fugacity_coeff 1` with P = RH × P0 (P0 = 1017 Pa = 0.010037 atm for SPC/E at 300 K → 0.002007 atm at RH 0.2). Passing μ = kT ln 0.2 = −0.96 kcal/mol directly is wrong: LAMMPS's μ is absolute (includes the de Broglie term, Λ = 0.237 Å); the right absolute value is **−12.60 kcal/mol**, and −0.96 would overfill the box.
-- **GCMC + rigid water**: `fix gcmc ... shake wshake` needs MC moves = 0 ("Cannot use fix gcmc shake with MC moves"); MD (fix nvt) moves the molecules between exchanges. Use `compute_modify thermo_temp dynamic/dof yes`.
+- **GCMC + rigid water**: `fix gcmc ... shake wshake` needs MC moves = 0 ("Cannot use fix gcmc shake with MC moves"); MD (`fix langevin` + `fix nve`) moves the molecules between exchanges. Use `compute_modify thermo_temp dynamic/dof yes`.
 - **Empty box + Ewald**: "Must use kspace_modify gewald for uncharged system" → `kspace_modify gewald 0.3`.
 - **Bulk viscosity**: ⟨P⟩ is ~8 700 atm, so ⟨P P⟩ − ⟨P⟩² loses all digits (gave 0.55 mPa s instead of 0.05). Correlate δP = P − ⟨P⟩_eq (mean frozen after equilibration) and subtract the small offset (done in `in.n2_gk`). Shear needs nothing (⟨P_xy⟩ = 0).
 - **GK in NVT vs NVE**: with the Nose–Hoover thermostat kept on, shear came out 0.18–0.23 instead of 0.35 mPa s. Production is NVE (the thermostat only for equilibration). Say so in the answer.
@@ -629,7 +630,7 @@ Green–Kubo: η = V/(kB T) ∫⟨P_ab(t)P_ab(0)⟩dt (shear, average xy, xz, yz
 - **Viscosity vs T** (gas): kinetic theory η ∝ √T, rises with T; in this dense box the result fell (0.35 → 0.27 mPa s at 300 → 700 K), but the 700 K value has a large error (5 ps run), so say the trend is within the noise and that a dilute gas would rise with T.
 - **RDF**: first peak ≈ σ·2^(1/6) (3.8 Å for Ar); coordination number ≈ 12 in a liquid; g → 1 at large r (no long-range order).
 - **MSD**: linear at long times → diffusive; D = slope/6.
-- **GCMC, flat zero at RH 0.2 is the right answer, not a failed run.** Ready sentence: *"The average number of water molecules is 0 within the sampling, because the reservoir is a vapour at only 203 Pa: the ideal-gas estimate PV/kT is 8.5 × 10⁻⁵ molecules in a 1.73 nm³ box, i.e. about one molecule in every 12 000 samples, and the production run has 800. A bulk box without an adsorbent therefore shows no uptake at RH = 20 %."* Show that the method works with a run at high RH (RH 200: the box fills, ⟨N⟩ ≈ 53, 0.92 g/cm³; takes a few minutes).
+- **GCMC, flat zero at RH 0.2 is the right answer, not a failed run.** Ready sentence: *"The average number of water molecules is 0 within the sampling, because the reservoir is a vapour at only 203 Pa: the ideal-gas estimate PV/kT is 8.5 × 10⁻⁵ molecules in a 1.73 nm³ box, i.e. about one molecule in every 12 000 samples, and the production run has 800. A bulk box without an adsorbent therefore shows no uptake at RH = 20 %."* Show that the method works with a run at high RH (RH 200: the box fills, ⟨N⟩ ≈ 62, 1.08 g/cm³, 295 K; takes a few minutes).
 - **GCMC**: N fluctuates (μVT); report the mean after equilibration; compare with the ideal gas PV/kT; a material/pore in the box raises uptake far above it.
 
 
@@ -682,8 +683,10 @@ neigh_modify    every 1 delay 0 check yes
 
 group           water type 1 2
 velocity        all create ${T} 54654 mom yes rot yes
+# Langevin, not fix nvt: with a changing number of molecules Nose-Hoover either crashed (empty box) or held a filled box at ~25 K
+fix             lang water langevin ${T} ${T} 100.0 48271
+fix             nve water nve
 fix             wshake water shake 0.0001 50 0 b 1 a 1 mol h2o
-fix             nvt water nvt temp ${T} ${T} 100.0
 compute_modify  thermo_temp dynamic/dof yes          # N changes: let T use the current dof
 
 # GCMC: every 100 steps, 100 insert/delete attempts (MC moves must be 0 with shake; MD moves the molecules)

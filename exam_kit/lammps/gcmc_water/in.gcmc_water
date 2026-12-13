@@ -46,8 +46,10 @@ neigh_modify    every 1 delay 0 check yes
 
 group           water type 1 2
 velocity        all create ${T} 54654 mom yes rot yes
+# Langevin, not fix nvt: with a changing number of molecules Nose-Hoover either crashed (empty box) or held a filled box at ~25 K
+fix             lang water langevin ${T} ${T} 100.0 48271
+fix             nve water nve
 fix             wshake water shake 0.0001 50 0 b 1 a 1 mol h2o
-fix             nvt water nvt temp ${T} ${T} 100.0
 compute_modify  thermo_temp dynamic/dof yes          # N changes: let T use the current dof
 
 # GCMC: every 100 steps, 100 insert/delete attempts (MC moves must be 0 with shake; MD moves the molecules)
